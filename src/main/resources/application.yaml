@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: home-inventory
+
+  mongodb:
+    host: localhost
+    port: 27017
+    username: mongo_user
+    password: password
+    authentication-database: admin
+    database: inventory_list
