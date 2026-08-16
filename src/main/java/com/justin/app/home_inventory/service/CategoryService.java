@@ -9,6 +9,7 @@ public interface CategoryService {
     List<Category> findAllCategories();
 
     Category findCategoryById(String id);
+
     Category findCategoryByName(String name);
 
     void createNewCategory(Category category);

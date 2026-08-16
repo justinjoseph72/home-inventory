@@ -3,6 +3,7 @@ package com.justin.app.home_inventory.domain;
 import java.time.LocalDateTime;
 
 import com.justin.app.home_inventory.data.model.inventory.CostcoItem;
+import com.justin.app.home_inventory.data.model.inventory.ItemCategory;
 import com.justin.app.home_inventory.data.model.inventory.ItemIdentifier;
 import lombok.Builder;
 
@@ -32,14 +33,14 @@ public record PersistedItem(String id, String name, String description, String c
 
     @Override
     public String getCategory() {
-        return getCategory();
+        return category;
     }
 
     public CostcoItem toCostcoItem() {
         return CostcoItem.builder()
                 .id(id)
                 .createdAt(createdAt())
-                .item(new ItemIdentifier(name, description, category))
+                .item(new ItemIdentifier(name, description, ItemCategory.builder().id(category).build()))
                 .stock(new com.justin.app.home_inventory.data.model.inventory.Stock(stock.quantity(), stock.unit()))
                 .location(new com.justin.app.home_inventory.data.model.inventory.Location(location.room(), location().section()))
                 .build();

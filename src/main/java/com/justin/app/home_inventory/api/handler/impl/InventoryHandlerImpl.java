@@ -3,6 +3,9 @@ package com.justin.app.home_inventory.api.handler.impl;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.justin.app.home_inventory.api.handler.InventoryHandler;
 import com.justin.app.home_inventory.api.model.CreateCategory;
@@ -59,6 +62,7 @@ class InventoryHandlerImpl implements InventoryHandler {
 
     @Override
     public String createCategory(CreateCategory createCategory) {
+
         List<Category> categories = categoryService.findAllCategories();
         final var existingCategoryId = categories.stream()
                 .filter(category -> category.name().equalsIgnoreCase(createCategory.name()))

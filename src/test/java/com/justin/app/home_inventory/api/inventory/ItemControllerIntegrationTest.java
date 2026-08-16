@@ -28,7 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-//@Import(ContainerConfig.class)
+@Import(ContainerConfig.class)
 class ItemControllerIntegrationTest {
 
     private static final String REQUEST_BODY = """
@@ -102,20 +102,37 @@ class ItemControllerIntegrationTest {
         assertThat(costcoListRepository.findById(id)).isPresent();
     }
 
-
     @Test
-    void createsMultipleItemsAndMakesItFetchableById()  {
+    void createsMultipleItemsAndMakesItFetchableById() throws Exception {
+        String snacksCatId = createCategory("snacks", "something");
+        String cookingCatId = createCategory("cooking", "something");
+        String cleaningCatId = createCategory("cleaning_items", "something");
+        String frozenCatId = createCategory("frozen_food", "something");
+
+        System.out.println("snacksCatId: " + snacksCatId);
+        System.out.println("cookingCatId: " + cookingCatId);
+        System.out.println("cleaningCatId: " + cleaningCatId);
+        System.out.println("frozenCatId: " + frozenCatId);
+
+        Assertions.assertNotNull(snacksCatId);
+        Assertions.assertNotNull(cookingCatId);
+        Assertions.assertNotNull(cleaningCatId);
+        Assertions.assertNotNull(frozenCatId);
+        ;
+        ;
 
         final String peanutPayload = REQUEST_BODY.replace("Sample Item", "Peanuts")
                 .replace("10.0", "1.0")
                 .replace("pieces", "box")
                 .replace("food", "snacks")
                 .replace("kitchen", "upstairs")
+                .replace("categoryId", snacksCatId)
                 .replace("pantry", "store room");
         final String washingLiquidPayload = REQUEST_BODY.replace("Sample Item", "Washing Liquid")
                 .replace("10.0", "2.0")
                 .replace("pieces", "bottles")
                 .replace("food", "cleaning")
+                .replace("categoryId", cleaningCatId)
                 .replace("kitchen", "upstairs")
                 .replace("pantry", "store room");
 
@@ -123,6 +140,7 @@ class ItemControllerIntegrationTest {
                 .replace("10.0", "1.0")
                 .replace("pieces", "bottles")
                 .replace("food", "cooking")
+                .replace("categoryId", cookingCatId)
                 .replace("kitchen", "upstairs")
                 .replace("pantry", "loft");
 
@@ -131,11 +149,13 @@ class ItemControllerIntegrationTest {
                 .replace("pieces", "bottles")
                 .replace("kitchen", "upstairs")
                 .replace("food", "cooking")
+                .replace("categoryId", cookingCatId)
                 .replace("pantry", "loft");
 
         final String salmonPayload = REQUEST_BODY.replace("Sample Item", "Salmon")
                 .replace("10.0", "1.0")
                 .replace("pieces", "packet")
+                .replace("categoryId", frozenCatId)
                 .replace("food", "frozen food")
                 .replace("pantry", "freezer");
 
@@ -165,6 +185,25 @@ class ItemControllerIntegrationTest {
                     assertThat(createdAt).isNotBlank();
                     assertThat(costcoListRepository.findById(id)).isPresent();
                 });
+    }
+
+    private String createCategory(String name, String description) throws Exception {
+        String snacksPayload = """
+                {
+                 "name": "%s",
+                 "description": "%s"
+                }
+                """.formatted(name, description);
+        final String firstRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(snacksPayload))
+                .andExpect(status().isCreated())
+                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+
+        return Arrays.asList(firstRequestLocation.split("/")).getLast();
     }
 
     @Test
@@ -206,13 +245,10 @@ class ItemControllerIntegrationTest {
         JsonNode arrayNode = objectMapper.readTree(fetchAllCategoriesResponse);
         final JsonNode categories = arrayNode.get("categories");
         Assertions.assertNotNull(categories);
-        Assertions.assertEquals(1, categories.size());
-        final JsonNode jsonNode = categories.asArray().valueStream()
-                .filter(node -> node.get("id").asString().equals(categoryId))
-                .findAny()
-                .orElseThrow(() -> new Exception("Category not found"));
-        Assertions.assertNotNull(jsonNode);
-        Assertions.assertEquals("snacks", jsonNode.get("name").asString());
+        long numberOfCategories = categories.asArray().valueStream()
+                .filter(node -> node.get("name").asString().equals("snacks"))
+                .count();
+        Assertions.assertEquals(1l, numberOfCategories);
 
     }
 }

@@ -1,11 +1,11 @@
 package com.justin.app.home_inventory.service.impl;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import com.justin.app.home_inventory.data.model.inventory.ItemCategory;
 import com.justin.app.home_inventory.data.model.inventory.ItemCategoryRepository;
@@ -30,11 +30,11 @@ class CategoryServiceImpl implements CategoryService {
     @Autowired
     private ItemCategoryRepository itemCategoryRepository;
 
-    private List<Category> categories;
+    private AtomicReference<List<Category>> categories;
 
     @PostConstruct
     public void init() {
-        categories = List.copyOf(fetchFromDb());
+        categories = new AtomicReference<>(new CopyOnWriteArrayList<>(fetchFromDb()));
     }
 
     private @NonNull List<Category> fetchFromDb() {
@@ -56,23 +56,17 @@ class CategoryServiceImpl implements CategoryService {
 
     @Override
     public List<Category> findAllCategories() {
-        if (!categories.isEmpty()) {
-            return categories;
-        }
         refresh();
-        return categories;
+        return categories.get();
     }
 
     private void refresh() {
-        if (categories.isEmpty()) {
-            categories = List.copyOf(fetchFromDb());
-        }
-
+        categories.set(new CopyOnWriteArrayList<>(fetchFromDb()));
     }
 
     @Override
     public Category findCategoryById(String id) {
-        return categories.stream()
+        return categories.get().stream()
                 .filter(category -> category.id().equals(id))
                 .findAny()
                 .orElseThrow(() -> {
@@ -83,7 +77,7 @@ class CategoryServiceImpl implements CategoryService {
 
     @Override
     public Category findCategoryByName(String name) {
-        return categories.stream()
+        return categories.get().stream()
                 .filter(category -> category.name().equalsIgnoreCase(name))
                 .findAny()
                 .orElseThrow(() -> {
@@ -97,17 +91,8 @@ class CategoryServiceImpl implements CategoryService {
         final ItemCategory itemCategory = ItemCategory.builder()
                 .id(category.id()).name(category.name()).description(category.description()).build();
         itemCategoryRepository.save(itemCategory);
+        Thread.ofVirtual().start(this::refresh);
 
-        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            CompletableFuture.runAsync(this::refresh, executor)
-                    .whenComplete((result, throwable) -> {
-                        if (throwable != null) {
-                            log.warn("error while refreshing categories after adding a new category '{}'", category.name(), throwable);
-                        } else {
-                            log.info("Successfully refreshed category '{}' to the cache", category.name());
-                        }
-                    });
-        }
     }
 
 }

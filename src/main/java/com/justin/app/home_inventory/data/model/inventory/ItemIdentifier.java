@@ -1,4 +1,6 @@
 package com.justin.app.home_inventory.data.model.inventory;
 
-public record ItemIdentifier(String itemName, String description, String category) {
+import org.springframework.data.mongodb.core.mapping.DocumentReference;
+
+public record ItemIdentifier(String itemName, String description, @DocumentReference ItemCategory category) {
 }
