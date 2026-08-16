@@ -1,0 +1,201 @@
+package com.justin.app.home_inventory.api.inventory;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.Arrays;
+import java.util.List;
+
+import com.justin.app.home_inventory.config.ContainerConfig;
+import com.justin.app.home_inventory.data.model.inventory.CostcoListRepository;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(ContainerConfig.class)
+class ItemControllerIntegrationTest {
+
+    private static final String REQUEST_BODY = """
+            {
+                "item": {
+                    "name": "Sample Item",
+                    "description": "This is a sample item used for demonstration purposes.",
+                    "quantity": 10.0,
+                    "unit": "pieces",
+                    "category": "food",
+                    "locatedAt": {
+                        "area": "kitchen",
+                        "place": "pantry"
+                    }
+                }
+            }
+            """;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private CostcoListRepository costcoListRepository;
+
+    @Test
+    void createsItemAndMakesItFetchableById() throws Exception {
+
+
+        String responseBody = mockMvc.perform(post("/v1/inventory/item")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(REQUEST_BODY))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id", notNullValue()))
+                .andExpect(jsonPath("$.name").value("Sample Item"))
+                .andExpect(jsonPath("$.description").value("This is a sample item used for demonstration purposes."))
+                .andExpect(jsonPath("$.quantity").value(10.0))
+                .andExpect(jsonPath("$.unit").value("pieces"))
+                .andExpect(jsonPath("$.locatedAt.area").value("kitchen"))
+                .andExpect(jsonPath("$.locatedAt.place").value("pantry"))
+                .andExpect(jsonPath("$.createdAt", notNullValue()))
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode json = objectMapper.readTree(responseBody);
+        String id = json.get("id").asText();
+        String createdAt = json.get("createdAt").asText();
+
+        assertThat(id).isNotBlank();
+        assertThat(createdAt).isNotBlank();
+        assertThat(costcoListRepository.findById(id)).isPresent();
+    }
+
+
+    @Test
+    void createsMultipleItemsAndMakesItFetchableById()  {
+
+        final String peanutPayload = REQUEST_BODY.replace("Sample Item", "Peanuts")
+                .replace("10.0", "1.0")
+                .replace("pieces", "box")
+                .replace("food", "snacks")
+                .replace("kitchen", "upstairs")
+                .replace("pantry", "store room");
+        final String washingLiquidPayload = REQUEST_BODY.replace("Sample Item", "Washing Liquid")
+                .replace("10.0", "2.0")
+                .replace("pieces", "bottles")
+                .replace("food", "cleaning")
+                .replace("kitchen", "upstairs")
+                .replace("pantry", "store room");
+
+        final String oliveOilPayload = REQUEST_BODY.replace("Sample Item", "Olive Oil")
+                .replace("10.0", "1.0")
+                .replace("pieces", "bottles")
+                .replace("food", "cooking")
+                .replace("kitchen", "upstairs")
+                .replace("pantry", "loft");
+
+        final String vegetableOilPayload = REQUEST_BODY.replace("Sample Item", "Vegetable Oil")
+                .replace("10.0", "1.0")
+                .replace("pieces", "bottles")
+                .replace("kitchen", "upstairs")
+                .replace("food", "cooking")
+                .replace("pantry", "loft");
+
+        final String salmonPayload = REQUEST_BODY.replace("Sample Item", "Salmon")
+                .replace("10.0", "1.0")
+                .replace("pieces", "packet")
+                .replace("food", "frozen food")
+                .replace("pantry", "freezer");
+
+        List.of(peanutPayload, washingLiquidPayload, oliveOilPayload, vegetableOilPayload, salmonPayload)
+                .parallelStream()
+                .forEach(payload -> {
+                    String responseBody = null;
+                    try {
+                        responseBody = mockMvc.perform(MockMvcRequestBuilders.post("/v1/inventory/item")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(payload))
+                                .andExpect(MockMvcResultMatchers.status().isCreated())
+                                .andExpect(MockMvcResultMatchers.jsonPath("$.id", Matchers.notNullValue()))
+                                .andExpect(MockMvcResultMatchers.jsonPath("$.createdAt", Matchers.notNullValue()))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+
+                    JsonNode json = objectMapper.readTree(responseBody);
+                    String id = json.get("id").asString();
+                    String createdAt = json.get("createdAt").asString();
+
+                    assertThat(id).isNotBlank();
+                    assertThat(createdAt).isNotBlank();
+                    assertThat(costcoListRepository.findById(id)).isPresent();
+                });
+    }
+
+    @Test
+    void createAndVerifyNewCategoryAndDuplicateCreateRequestWillNotAddAnewOne() throws Exception {
+
+        String payload = """
+                {
+                 "name": "snacks",
+                 "description": "packaged food to have at tea"
+                }
+                """;
+        final String firstRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+
+        final String secondRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+        Assertions.assertEquals(firstRequestLocation, secondRequestLocation);
+        assert firstRequestLocation != null;
+        final String categoryId = Arrays.asList(firstRequestLocation.split("/")).getLast();
+
+        final String fetchAllCategoriesResponse = mockMvc.perform(get("/v1/inventory/categories"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        JsonNode arrayNode = objectMapper.readTree(fetchAllCategoriesResponse);
+        final JsonNode categories = arrayNode.get("categories");
+        Assertions.assertNotNull(categories);
+        Assertions.assertEquals(1, categories.size());
+        final JsonNode jsonNode = categories.asArray().valueStream()
+                .filter(node -> node.get("id").asString().equals(categoryId))
+                .findAny()
+                .orElseThrow(() -> new Exception("Category not found"));
+        Assertions.assertNotNull(jsonNode);
+        Assertions.assertEquals("snacks", jsonNode.get("name").asString());
+
+    }
+}

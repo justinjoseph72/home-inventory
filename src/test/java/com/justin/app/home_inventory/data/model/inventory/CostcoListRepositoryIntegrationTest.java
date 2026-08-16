@@ -20,11 +20,9 @@ class CostcoListRepositoryIntegrationTest {
     @Test
     void savesAndRetrievesCostcoItemFromMongoContainer() {
         CostcoItem item = CostcoItem.builder()
-                .itemName("Paper Towels")
-                .category("Household")
-                .location("Garage")
-                .quantity(2)
-                .unit("pack")
+                .item(new ItemIdentifier("Paper Towels", "Household paper towels", "household_items"))
+                .location(new Location("Garage", "Shelf"))
+                .stock(new Stock(2, "pack"))
                 .createdAt(LocalDateTime.now())
                 .build();
 
@@ -33,7 +31,7 @@ class CostcoListRepositoryIntegrationTest {
         Optional<CostcoItem> found = costcoListRepository.findById(saved.getId());
 
         assertThat(found).isPresent();
-        assertThat(found.get().getItemName()).isEqualTo("Paper Towels");
-        assertThat(found.get().getCategory()).isEqualTo("Household");
+        assertThat(found.get().getItem().itemName()).isEqualTo("Paper Towels");
+        assertThat(found.get().getLocation().room()).isEqualTo("Garage");
     }
 }

@@ -1,0 +1,30 @@
+info:
+  name: create_new_item
+  type: http
+
+http:
+  method: POST
+  url: http://localhost:8080/v1/inventory/item
+  body:
+    type: json
+    data: |-
+      {
+        "item": {
+          "name": "Sample Item",
+          "description": "This is a sample item used for demonstration purposes.",
+          "quantity": 10.0,
+          "category": "food",
+          "unit": "pieces",
+          "locatedAt": {
+            "area": "kitchen",
+            "place": "pantry"
+          }
+        }
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

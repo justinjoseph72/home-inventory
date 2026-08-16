@@ -21,11 +21,9 @@ public class CostcoItem {
     @Id
     private String id;
 
-    private String itemName;
-    private String category;
-    private String location;
-    private double quantity;
-    private String unit;
+    private ItemIdentifier item;
+    private Location location;
+    private Stock stock;
     private LocalDateTime createdAt;
 
 }
