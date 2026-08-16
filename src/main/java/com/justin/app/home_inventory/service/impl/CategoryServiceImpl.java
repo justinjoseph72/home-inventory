@@ -73,7 +73,7 @@ class CategoryServiceImpl implements CategoryService {
     @Override
     public Category findCategoryById(String id) {
         return categories.stream()
-                .filter(category -> Objects.equals(category.id(), id))
+                .filter(category -> category.id().equals(id))
                 .findAny()
                 .orElseThrow(() -> {
                     log.warn("Category with id {} not found", id);

@@ -28,7 +28,7 @@ import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(ContainerConfig.class)
+//@Import(ContainerConfig.class)
 class ItemControllerIntegrationTest {
 
     private static final String REQUEST_BODY = """
@@ -38,7 +38,7 @@ class ItemControllerIntegrationTest {
                     "description": "This is a sample item used for demonstration purposes.",
                     "quantity": 10.0,
                     "unit": "pieces",
-                    "category": "food",
+                    "category": "categoryId",
                     "locatedAt": {
                         "area": "kitchen",
                         "place": "pantry"
@@ -59,10 +59,27 @@ class ItemControllerIntegrationTest {
     @Test
     void createsItemAndMakesItFetchableById() throws Exception {
 
+        String payload = """
+                {
+                 "name": "sample",
+                 "description": "Sample category"
+                }
+                """;
+        final String firstRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isCreated())
+                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
+                .andReturn()
+                .getResponse()
+                .getHeader("Location");
+
+        final String categoryId = Arrays.asList(firstRequestLocation.split("/")).getLast();
+        final String updatedPayload = REQUEST_BODY.replace("categoryId", categoryId);
 
         String responseBody = mockMvc.perform(post("/v1/inventory/item")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(REQUEST_BODY))
+                        .content(updatedPayload))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id", notNullValue()))
                 .andExpect(jsonPath("$.name").value("Sample Item"))

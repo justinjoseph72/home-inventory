@@ -32,11 +32,14 @@ class InventoryHandlerImpl implements InventoryHandler {
 
     @Override
     public CreateItemResponse saveNewItem(CreateItemRequest request) {
+
+        final Category categoryById = categoryService.findCategoryById(request.item().category());
+
         NewItem newItem = NewItem.builder()
                 .stock(new Stock(request.item().quantity(), request.item().unit()))
                 .name(request.item().name())
                 .description(request.item().description())
-                .category(request.item().category())
+                .category(categoryById.id())
                 .location(new Location(request.item().locatedAt().area(), request.item().locatedAt().place()))
                 .build();
         final PersistedItem item = inventoryService.createNewItem(newItem);
