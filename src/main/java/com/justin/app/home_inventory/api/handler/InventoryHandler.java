@@ -1,5 +1,6 @@
 package com.justin.app.home_inventory.api.handler;
 
+import com.justin.app.home_inventory.api.model.CategoryResponse;
 import com.justin.app.home_inventory.api.model.CreateCategory;
 import com.justin.app.home_inventory.api.model.CreateItemRequest;
 import com.justin.app.home_inventory.api.model.CreateItemResponse;
@@ -11,7 +12,7 @@ public interface InventoryHandler {
 
     InventoryCategoryResponse fetchAllCategories();
 
-    String createCategory(CreateCategory createCategory);
+    CategoryResponse createCategory(CreateCategory createCategory);
 
-    InventoryCategoryResponse.CategoryResponse fetchCategoryById(String id);
+    CategoryResponse fetchCategoryById(String id);
 }

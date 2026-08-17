@@ -1,11 +1,8 @@
 package com.justin.app.home_inventory.service.impl;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.atomic.AtomicReferenceArray;
 
 import com.justin.app.home_inventory.data.model.inventory.ItemCategory;
 import com.justin.app.home_inventory.data.model.inventory.ItemCategoryRepository;

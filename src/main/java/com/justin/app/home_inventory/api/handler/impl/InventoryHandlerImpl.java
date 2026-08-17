@@ -1,17 +1,16 @@
 package com.justin.app.home_inventory.api.handler.impl;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 import com.justin.app.home_inventory.api.handler.InventoryHandler;
+import com.justin.app.home_inventory.api.model.CategoryResponse;
 import com.justin.app.home_inventory.api.model.CreateCategory;
-import com.justin.app.home_inventory.api.model.InventoryCategoryResponse;
 import com.justin.app.home_inventory.api.model.CreateItemRequest;
 import com.justin.app.home_inventory.api.model.CreateItemResponse;
+import com.justin.app.home_inventory.api.model.InventoryCategoryResponse;
 import com.justin.app.home_inventory.api.model.LocatedAt;
 import com.justin.app.home_inventory.domain.Category;
 import com.justin.app.home_inventory.domain.Location;
@@ -44,7 +43,7 @@ class InventoryHandlerImpl implements InventoryHandler {
                 .stock(new Stock(request.item().quantity(), request.item().unit()))
                 .name(request.item().name())
                 .description(request.item().description())
-                .category(categoryById.id())
+                .categoryId(categoryById.id())
                 .location(new Location(request.item().locatedAt().area(), request.item().locatedAt().place()))
                 .build();
         final PersistedItem item = inventoryService.createNewItem(newItem);
@@ -52,7 +51,11 @@ class InventoryHandlerImpl implements InventoryHandler {
         final CreateItemResponse response = CreateItemResponse.builder()
                 .id(item.id())
                 .quantity(item.getStock().quantity())
-                .category(item.getCategory())
+                .category(CategoryResponse.builder()
+                        .id(categoryById.id())
+                        .name(categoryById.name())
+                        .description(categoryById.description())
+                        .build())
                 .unit(item.getStock().unit())
                 .name(item.name())
                 .description(item.description())
@@ -64,26 +67,31 @@ class InventoryHandlerImpl implements InventoryHandler {
     }
 
     @Override
-    public String createCategory(CreateCategory createCategory) {
+    public CategoryResponse createCategory(CreateCategory createCategory) {
 
         try {
-            if(!createCategoryLock.tryLock(2, TimeUnit.SECONDS)) {
+            if (!createCategoryLock.tryLock(2, TimeUnit.SECONDS)) {
                 log.error("create category failed as lock not acquired within the time");
                 throw new RuntimeException("create category failed as lock not acquired within the time");
             }
             List<Category> categories = categoryService.findAllCategories();
-            final var existingCategoryId = categories.stream()
+            final var existingCategory = categories.stream()
                     .filter(category -> category.name().equalsIgnoreCase(createCategory.name()))
-                    .map(Category::id)
                     .findAny();
-            if (existingCategoryId.isPresent()) {
-                final String id = existingCategoryId.get();
-                log.info("Category with name '{}' exists. Returning category with id '{}'", createCategory.name(), id);
-                return id;
-            }
-            Category newCategory = new Category(UUID.randomUUID().toString(), createCategory.name(), createCategory.description());
-            categoryService.createNewCategory(newCategory);
-            return newCategory.id();
+
+            return existingCategory
+                    .map(category -> {
+                        final String id = category.id();
+                        log.info("Category with name '{}' exists. Returning category with id '{}'", createCategory.name(), id);
+                        return getCategoryResponse(category);
+                    })
+                    .orElseGet(() -> {
+                        Category newCategory = new Category(UUID.randomUUID().toString(), createCategory.name(), createCategory.description());
+                        categoryService.createNewCategory(newCategory);
+                        log.info("Category with name '{}' created successfully with id '{}'", newCategory.name(), newCategory.id());
+                        return getCategoryResponse(newCategory);
+                    });
+
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new RuntimeException(e);
@@ -92,13 +100,21 @@ class InventoryHandlerImpl implements InventoryHandler {
         }
     }
 
+    private CategoryResponse getCategoryResponse(Category category) {
+        return CategoryResponse.builder()
+                .id(category.id())
+                .name(category.name())
+                .description(category.description())
+                .build();
+    }
+
     @Override
     public InventoryCategoryResponse fetchAllCategories() {
         List<Category> categories = categoryService.findAllCategories();
 
         return InventoryCategoryResponse.builder()
                 .categories(categories.stream()
-                        .map(category -> InventoryCategoryResponse.CategoryResponse
+                        .map(category -> CategoryResponse
                                 .builder().name(category.name())
                                 .id(category.id())
                                 .description(category.description())
@@ -108,10 +124,10 @@ class InventoryHandlerImpl implements InventoryHandler {
     }
 
     @Override
-    public InventoryCategoryResponse.CategoryResponse fetchCategoryById(String id) {
+    public CategoryResponse fetchCategoryById(String id) {
         Category category = categoryService.findCategoryById(id);
 
-        return InventoryCategoryResponse.CategoryResponse.builder().name(category.name()).id(category.id()).build();
+        return CategoryResponse.builder().name(category.name()).id(category.id()).build();
 
     }
 }

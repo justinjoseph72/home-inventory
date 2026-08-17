@@ -3,11 +3,11 @@ package com.justin.app.home_inventory.api;
 import java.net.URI;
 
 import com.justin.app.home_inventory.api.handler.InventoryHandler;
+import com.justin.app.home_inventory.api.model.CategoryResponse;
 import com.justin.app.home_inventory.api.model.CreateCategory;
-import com.justin.app.home_inventory.api.model.InventoryCategoryResponse;
 import com.justin.app.home_inventory.api.model.CreateItemRequest;
 import com.justin.app.home_inventory.api.model.CreateItemResponse;
-import com.justin.app.home_inventory.domain.Category;
+import com.justin.app.home_inventory.api.model.InventoryCategoryResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,14 +38,14 @@ public class InventoryController {
     }
 
     @PostMapping(path = "/categories",  consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<Void> createNewCategory(@RequestBody CreateCategory createCategory) {
-        String id = inventoryHandler.createCategory(createCategory);
+    public ResponseEntity<CategoryResponse> createNewCategory(@RequestBody CreateCategory createCategory) {
+        CategoryResponse categoryResponse = inventoryHandler.createCategory(createCategory);
         URI location = ServletUriComponentsBuilder
                 .fromCurrentContextPath()
                 .path("/categories/{id}")
-                .buildAndExpand(id)
+                .buildAndExpand(categoryResponse.id())
                 .toUri();
-        return ResponseEntity.created(location).body(null);
+        return ResponseEntity.created(location).body(categoryResponse);
     }
 
     @GetMapping(path = "/categories",  produces = MediaType.APPLICATION_JSON_VALUE)
@@ -55,8 +55,8 @@ public class InventoryController {
     }
 
     @GetMapping(path = "/categories/{id}",  produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<InventoryCategoryResponse.CategoryResponse> getCategoryYdId(@PathVariable String id) {
-        InventoryCategoryResponse.CategoryResponse response = inventoryHandler.fetchCategoryById(id);
+    public ResponseEntity<CategoryResponse> getCategoryYdId(@PathVariable String id) {
+        CategoryResponse response = inventoryHandler.fetchCategoryById(id);
         return ResponseEntity.ok(response);
     }
 }

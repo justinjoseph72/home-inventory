@@ -92,6 +92,9 @@ class ItemControllerIntegrationTest {
                 .andExpect(jsonPath("$.description").value("This is a sample item used for demonstration purposes."))
                 .andExpect(jsonPath("$.quantity").value(10.0))
                 .andExpect(jsonPath("$.unit").value("pieces"))
+                .andExpect(jsonPath("$.category.id").value(categoryId))
+                .andExpect(jsonPath("$.category.name").value("sample"))
+                .andExpect(jsonPath("$.category.description").value("Sample category"))
                 .andExpect(jsonPath("$.locatedAt.area").value("kitchen"))
                 .andExpect(jsonPath("$.locatedAt.place").value("pantry"))
                 .andExpect(jsonPath("$.createdAt", notNullValue()))
@@ -235,7 +238,7 @@ class ItemControllerIntegrationTest {
     }
 
     private String createCategory(String name, String description) throws Exception {
-        String snacksPayload = """
+        String payloadTemplate = """
                 {
                  "name": "%s",
                  "description": "%s"
@@ -243,7 +246,7 @@ class ItemControllerIntegrationTest {
                 """.formatted(name, description);
         final String firstRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(snacksPayload))
+                        .content(payloadTemplate))
                 .andExpect(status().isCreated())
                 .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
                 .andReturn()

@@ -7,7 +7,7 @@ import java.util.UUID;
 import lombok.Builder;
 
 @Builder
-public record NewItem(String name, String description, String category, Stock stock, Location location) implements Item {
+public record NewItem(String name, String description, String categoryId, Stock stock, Location location) implements Item {
 
     @Override
     public String getName() {
@@ -26,7 +26,7 @@ public record NewItem(String name, String description, String category, Stock st
 
     @Override
     public String getCategory() {
-        return category;
+        return categoryId;
     }
 
     @Override
@@ -39,7 +39,9 @@ public record NewItem(String name, String description, String category, Stock st
                 .id(UUID.randomUUID().toString())
                 .createdAt(LocalDateTime.now(ZoneOffset.UTC))
                 .description(description)
-                .category(category)
+                .category(Category.builder()
+                        .id(categoryId)
+                        .build())
                 .name(name)
                 .stock(stock)
                 .location(location)
