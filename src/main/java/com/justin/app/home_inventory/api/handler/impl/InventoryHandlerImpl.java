@@ -50,6 +50,7 @@ class InventoryHandlerImpl implements InventoryHandler {
         final CreateItemResponse response = CreateItemResponse.builder()
                 .id(item.id())
                 .quantity(item.getStock().quantity())
+                .category(item.getCategory())
                 .unit(item.getStock().unit())
                 .name(item.name())
                 .description(item.description())

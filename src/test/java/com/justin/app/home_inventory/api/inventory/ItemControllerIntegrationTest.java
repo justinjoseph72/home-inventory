@@ -8,7 +8,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import com.justin.app.home_inventory.config.ContainerConfig;
 import com.justin.app.home_inventory.data.model.inventory.CostcoListRepository;
@@ -103,6 +109,49 @@ class ItemControllerIntegrationTest {
     }
 
     @Test
+    void verifyConcurrentCategoryCreation() throws Exception {
+        String payloadTemplate = """
+                {
+                 "name": "%s",
+                 "description": "Sample category"
+                }
+                """;
+
+        List<String> categories = List.of("one", "one", "two", "two", "three", "four", "three", "five");
+        final List<String> payloads = categories.stream()
+                .map(payloadTemplate::formatted)
+                .toList();
+        CountDownLatch latch = new CountDownLatch(payloads.size());
+        Set<String> categoryIds = new HashSet<>();
+        try(ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (String payload : payloads) {
+
+                executorService.execute(() -> {
+                    latch.countDown();
+                    try {
+                        final String categoryLocation = mockMvc.perform(post("/v1/inventory/categories")
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(payload))
+                                .andExpect(status().isCreated())
+                                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
+                                .andReturn()
+                                .getResponse()
+                                .getHeader("Location");
+
+                        final String categoryId = Arrays.asList(categoryLocation.split("/")).getLast();
+                        categoryIds.add(categoryId);
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                });
+            }
+        }
+        latch.await(3, TimeUnit.SECONDS);
+        Assertions.assertFalse(categoryIds.isEmpty());
+        Assertions.assertEquals(5, categoryIds.size());
+    }
+
+    @Test
     void createsMultipleItemsAndMakesItFetchableById() throws Exception {
         String snacksCatId = createCategory("snacks", "something");
         String cookingCatId = createCategory("cooking", "something");
@@ -118,8 +167,6 @@ class ItemControllerIntegrationTest {
         Assertions.assertNotNull(cookingCatId);
         Assertions.assertNotNull(cleaningCatId);
         Assertions.assertNotNull(frozenCatId);
-        ;
-        ;
 
         final String peanutPayload = REQUEST_BODY.replace("Sample Item", "Peanuts")
                 .replace("10.0", "1.0")
