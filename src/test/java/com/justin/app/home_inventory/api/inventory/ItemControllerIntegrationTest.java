@@ -109,7 +109,7 @@ class ItemControllerIntegrationTest {
     }
 
     @Test
-    void verifyConcurrentCategoryCreation() throws Exception {
+    void verifyConcurrentCategoryCreationShouldNotCreateDuplicateCategories() throws Exception {
         String payloadTemplate = """
                 {
                  "name": "%s",

@@ -33,6 +33,8 @@ class InventoryHandlerImpl implements InventoryHandler {
 
     private final CategoryService categoryService;
 
+    private final ReentrantLock createCategoryLock = new ReentrantLock();
+
     @Override
     public CreateItemResponse saveNewItem(CreateItemRequest request) {
 
@@ -64,19 +66,30 @@ class InventoryHandlerImpl implements InventoryHandler {
     @Override
     public String createCategory(CreateCategory createCategory) {
 
-        List<Category> categories = categoryService.findAllCategories();
-        final var existingCategoryId = categories.stream()
-                .filter(category -> category.name().equalsIgnoreCase(createCategory.name()))
-                .map(Category::id)
-                .findAny();
-        if (existingCategoryId.isPresent()) {
-            final String id = existingCategoryId.get();
-            log.info("Category with name '{}' exists. Returning category with id '{}'", createCategory.name(), id);
-            return id;
+        try {
+            if(!createCategoryLock.tryLock(2, TimeUnit.SECONDS)) {
+                log.error("create category failed as lock not acquired within the time");
+                throw new RuntimeException("create category failed as lock not acquired within the time");
+            }
+            List<Category> categories = categoryService.findAllCategories();
+            final var existingCategoryId = categories.stream()
+                    .filter(category -> category.name().equalsIgnoreCase(createCategory.name()))
+                    .map(Category::id)
+                    .findAny();
+            if (existingCategoryId.isPresent()) {
+                final String id = existingCategoryId.get();
+                log.info("Category with name '{}' exists. Returning category with id '{}'", createCategory.name(), id);
+                return id;
+            }
+            Category newCategory = new Category(UUID.randomUUID().toString(), createCategory.name(), createCategory.description());
+            categoryService.createNewCategory(newCategory);
+            return newCategory.id();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException(e);
+        } finally {
+            createCategoryLock.unlock();
         }
-        Category newCategory = new Category(UUID.randomUUID().toString(), createCategory.name(), createCategory.description());
-        categoryService.createNewCategory(newCategory);
-        return newCategory.id();
     }
 
     @Override
