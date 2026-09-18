@@ -3,6 +3,7 @@ package com.justin.app.home_inventory.data.model.inventory;
 import java.util.List;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -10,8 +11,9 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
-@Repository
 @RequiredArgsConstructor
+@Repository
+@ConditionalOnProperty(name = "spring.mongodb.enabled", havingValue = "true")
 public class InventoryRepository {
 
     private final MongoTemplate mongoTemplate;

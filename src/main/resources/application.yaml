@@ -3,6 +3,7 @@ spring:
     name: home-inventory
 
   mongodb:
+    enabled: ${MONGA_ENABLE:false}
     host: localhost
     port: 27017
     username: mongo_user

@@ -5,13 +5,16 @@ import com.justin.app.home_inventory.domain.NewItem;
 import com.justin.app.home_inventory.domain.PersistedItem;
 import com.justin.app.home_inventory.service.InventoryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
+@ConditionalOnProperty(name = "spring.mongodb.enabled", havingValue = "true")
 public class InventoryServiceImpl implements InventoryService {
 
-    private final CostcoListRepository costcoListRepository;
+    @Autowired
+    private CostcoListRepository costcoListRepository;
 
 
 
