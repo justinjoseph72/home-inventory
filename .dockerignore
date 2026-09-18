@@ -1,0 +1,5 @@
+build
+db_queries
+**/*.md
+request_collection
+**/*.sh
