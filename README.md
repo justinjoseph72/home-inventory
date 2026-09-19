@@ -130,3 +130,38 @@ Package root: `com.justin.app.home_inventory` (the underscore is deliberate; see
 - `data.model.inventory` — MongoDB documents and Spring Data repositories
 - `domain` — internal domain models
 - `infra.logging` — JSON log encoder and git-commit log enrichment
+
+
+## Pushing image to ECR
+An ecr repository name `home-inventory` is created. Following commands required to be run to push
+
+```bash
+aws_account_id=$(aws sts get-caller-identity --query 'Account' | sed 's/"//g')
+aws ecr get-login-password --region eu-west-2 | docker login --username AWS --password-stdin $aws_account_id.dkr.ecr.eu-west-2.amazonaws.com
+```
+
+find the ecr repository using
+```bash
+aws ecr describe-repositories --region eu-west-2
+```
+Once the docker login is successful we need to find the image id with latest tag and then tag it to the ecr repository
+
+run the following command to get the latest image id
+```bash
+image_id=$(docker images --filter 'label=app-name=home-inventory' --filter 'dangling=false' --format "{{.Repository}}:{{.Tag}}|{{.ID}}" | grep -v 'dkr.ecr.' | grep 'latest' | awk -F '|' '{print $2}')
+```
+
+Using the following command get the ecr repository uri
+```bash
+repository_uri=$(aws ecr describe-repositories --repository-names --output json home-inventory | jq -r '.repositories[0].repositoryUri')
+```
+
+following command will tag the image to the ecr repository
+```bash
+docker tag $image_id "${repository_uri}:latest" 
+```
+
+All this is done in script
+```bash
+./pushImageToEcr.sh
+```

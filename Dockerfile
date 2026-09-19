@@ -6,6 +6,7 @@ RUN ./gradlew clean bootJar -x test
 
 FROM eclipse-temurin:25-jre-alpine AS run-stage
 ARG COMMIT_HASH=unknown
+LABEL app-name=home-inventory
 LABEL commit-hash=$COMMIT_HASH
 RUN addgroup -g 1000 appuser && \
     adduser -D -u 1000 -G appuser appuser
