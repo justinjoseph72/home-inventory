@@ -10,3 +10,10 @@ spring:
     password: password
     authentication-database: admin
     database: inventory_list
+
+management:
+  endpoints:
+    web:
+      base-path: /
+      exposure:
+        include: health,info,threaddump
