@@ -7,7 +7,11 @@ RUN ./gradlew clean bootJar -x test
 FROM eclipse-temurin:25-jre-alpine AS run-stage
 ARG COMMIT_HASH=unknown
 LABEL commit-hash=$COMMIT_HASH
+RUN addgroup -g 1000 appuser && \
+    adduser -D -u 1000 -G appuser appuser
 WORKDIR /usr/local/home-inventory
-COPY --from=build-stage /usr/local/home-inventory/build/libs/home-inventory-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build-stage --chown=appuser:appuser /usr/local/home-inventory/build/libs/home-inventory-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build-stage --chown=appuser:appuser --chmod=755 /usr/local/home-inventory/run.sh run.sh
+USER appuser
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "app.jar"]
+ENTRYPOINT ["./run.sh"]
