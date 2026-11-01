@@ -1,9 +1,10 @@
+server:
+  forward-headers-strategy: native  # to handle fowarded header
 spring:
   application:
     name: home-inventory
-
   mongodb:
-    enabled: ${MONGA_ENABLE:false}
+    enabled: ${MONGO_ENABLE:true}
     host: localhost
     port: 27017
     username: mongo_user

@@ -1,0 +1,4 @@
+frozen-food|Frozen food to be kept in freezer
+oil|Cooking oils like olive and vegetable oil
+toileteries|Toilet tissues, flushable wipes, shapoo
+dry-food|nuts, snacks
