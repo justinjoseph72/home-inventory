@@ -130,4 +130,9 @@ class InventoryHandlerImpl implements InventoryHandler {
         return CategoryResponse.builder().name(category.name()).id(category.id()).build();
 
     }
+
+    @Override
+    public List<PersistedItem> findAllItemsForCategory(String categoryId) {
+        return List.of();
+    }
 }
