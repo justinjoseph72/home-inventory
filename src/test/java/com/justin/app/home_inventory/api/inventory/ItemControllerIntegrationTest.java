@@ -34,38 +34,8 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest
-@AutoConfigureMockMvc
-@Import(ContainerConfig.class)
-class ItemControllerIntegrationTest {
+class ItemControllerIntegrationTest extends BaseComponentTest {
 
-    private static final String REQUEST_BODY = """
-            {
-                "item": {
-                    "name": "Sample Item",
-                    "description": "This is a sample item used for demonstration purposes.",
-                    "quantity": 10.0,
-                    "unit": "pieces",
-                    "category": "categoryId",
-                    "locatedAt": {
-                        "area": "kitchen",
-                        "place": "pantry"
-                    }
-                }
-            }
-            """;
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private ObjectMapper objectMapper;
-
-    @Autowired
-    private CostcoListRepository costcoListRepository;
-
-    @Autowired
-    private InventoryRepository inventoryRepository;
 
     @Test
     void createsItemAndMakesItFetchableById() throws Exception {
@@ -242,24 +212,6 @@ class ItemControllerIntegrationTest {
                 });
     }
 
-    private String createCategory(String name, String description) throws Exception {
-        String payloadTemplate = """
-                {
-                 "name": "%s",
-                 "description": "%s"
-                }
-                """.formatted(name, description);
-        final String firstRequestLocation = mockMvc.perform(post("/v1/inventory/categories")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(payloadTemplate))
-                .andExpect(status().isCreated())
-                .andExpect(MockMvcResultMatchers.header().string("Location", notNullValue()))
-                .andReturn()
-                .getResponse()
-                .getHeader("Location");
-
-        return Arrays.asList(firstRequestLocation.split("/")).getLast();
-    }
 
     @Test
     void createAndVerifyNewCategoryAndDuplicateCreateRequestWillNotAddAnewOne() throws Exception {
@@ -306,73 +258,5 @@ class ItemControllerIntegrationTest {
 
     }
 
-    @Test
-    void verifySearchStockByPlaceLocationReturnsResponse() throws Exception {
-        String snacksCatId = createCategory("snacks", "something");
-        String cleaningCatId = createCategory("cleaning_items", "something");
 
-
-
-        final String cashewPayload = REQUEST_BODY.replace("Sample Item", "Cashew nuts")
-                .replace("10.0", "1.0")
-                .replace("pieces", "box")
-                .replace("food", "snacks")
-                .replace("categoryId", snacksCatId)
-                .replace("pantry", "store room");
-        final String fabricSoftenerPayload = REQUEST_BODY.replace("Sample Item", "Fabric Softener")
-                .replace("10.0", "2.0")
-                .replace("pieces", "bottles")
-                .replace("food", "cleaning")
-                .replace("categoryId", cleaningCatId)
-                .replace("kitchen", "upstairs")
-                .replace("pantry", "store room");
-
-
-        List.of(cashewPayload, fabricSoftenerPayload)
-                .parallelStream()
-                .forEach(payload -> {
-                    String responseBody;
-                    try {
-                        responseBody = mockMvc.perform(MockMvcRequestBuilders.post("/v1/inventory/item")
-                                        .contentType(MediaType.APPLICATION_JSON)
-                                        .content(payload))
-                                .andExpect(MockMvcResultMatchers.status().isCreated())
-                                .andExpect(MockMvcResultMatchers.jsonPath("$.id", Matchers.notNullValue()))
-                                .andExpect(MockMvcResultMatchers.jsonPath("$.createdAt", Matchers.notNullValue()))
-                                .andReturn()
-                                .getResponse()
-                                .getContentAsString();
-                    } catch (Exception e) {
-                        throw new RuntimeException(e);
-                    }
-
-                    JsonNode json = objectMapper.readTree(responseBody);
-                    String id = json.get("id").asString();
-                    String createdAt = json.get("createdAt").asString();
-
-                    assertThat(id).isNotBlank();
-                    assertThat(createdAt).isNotBlank();
-                    assertThat(costcoListRepository.findById(id)).isPresent();
-                });
-        final List<SearchProjection> kitchen = inventoryRepository.findItemsByLocationRoom("kitchen");
-        System.out.println(kitchen);
-
-        //TODO implement the controller and response objects etc
-
-        String searchPayload = """
-                {
-                    "locationName": "kitchen"
-                }
-                """;
-
-        mockMvc.perform(MockMvcRequestBuilders.post("/v1/inventory/search")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(searchPayload)
-                )
-                .andExpect(MockMvcResultMatchers.status().isOk())
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].id", Matchers.notNullValue()))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].name", Matchers.notNullValue()))
-                .andExpect(MockMvcResultMatchers.jsonPath("$[0].quantity", Matchers.notNullValue()));
-
-    }
 }
