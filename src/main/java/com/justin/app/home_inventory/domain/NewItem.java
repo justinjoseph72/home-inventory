@@ -25,7 +25,7 @@ public record NewItem(String name, String description, String categoryId, Stock 
     }
 
     @Override
-    public String getCategory() {
+    public String getCategoryId() {
         return categoryId;
     }
 

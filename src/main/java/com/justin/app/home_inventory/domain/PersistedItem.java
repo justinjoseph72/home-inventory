@@ -32,7 +32,7 @@ public record PersistedItem(String id, String name, String description, Category
     }
 
     @Override
-    public String getCategory() {
+    public String getCategoryId() {
         return category.id();
     }
 

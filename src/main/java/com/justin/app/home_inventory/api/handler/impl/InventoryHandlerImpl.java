@@ -133,6 +133,6 @@ class InventoryHandlerImpl implements InventoryHandler {
 
     @Override
     public List<PersistedItem> findAllItemsForCategory(String categoryId) {
-        return List.of();
+        return inventoryService.findItemsForCategoryId(categoryId);
     }
 }

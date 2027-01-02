@@ -162,37 +162,6 @@ public class FetchInventoryDetailsIntegrationTest extends BaseComponentTest {
                 }
                 """;
 
-        String detailsResponse = """
-                {
-                  "requestId": "338216e2-de90-448e-a2b2-ce28126f9d86",
-                  "items": [
-                   {
-                    "id": "81a7641c-850a-414f-b69f-c98d331b66cb",
-                    "locatedAt":
-                        {
-                            "area":"kitchen",
-                            "place":"store room"
-                        },
-                    "quantity":1.0,
-                    "unit":"box",
-                    "categoryId": "sdf"
-                   },
-                    {
-                    "id": "e2d02b4d-bfe3-459a-b515-85ff81807d5d",
-                    "locatedAt":
-                        {
-                            "area":"kitchen",
-                            "place":"store room"
-                        },
-                    "quantity":1.0,
-                    "unit":"box",
-                    "categoryId": "sdf"
-                   }
-                  ]
-                }
-                """;
-
-        //TODO implement the endpoint
         final String snacksCatSearchPayload =  searchPayload.replace("replaceRequestIdUuid", UUID.randomUUID().toString())
                 .replace("replaceCategoryId", snacksCatId);
 
@@ -205,7 +174,7 @@ public class FetchInventoryDetailsIntegrationTest extends BaseComponentTest {
                 .andExpect(MockMvcResultMatchers.status().isOk())
                 .andExpect(MockMvcResultMatchers.jsonPath("$.requestId", Matchers.equalTo(payloadRequestId)))
                 .andExpect(MockMvcResultMatchers.jsonPath("length($.items)", Matchers.equalTo(snacksIds.size())))
-                .andExpect(MockMvcResultMatchers.jsonPath("$.items[*].id", Matchers.containsInAnyOrder(snacksIds)))
+                .andExpect(MockMvcResultMatchers.jsonPath("$.items[*].id", Matchers.containsInAnyOrder(snacksIds.toArray(String[]::new))))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.items[*].categoryId", Matchers.everyItem(Matchers.equalTo(snacksCatId))))
                 .andExpect(MockMvcResultMatchers.jsonPath("$.searchedAt", Matchers.notNullValue()));
 

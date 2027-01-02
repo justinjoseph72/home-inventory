@@ -4,7 +4,7 @@ public sealed interface Item permits NewItem, PersistedItem {
 
     String getName();
 
-    String getCategory();
+    String getCategoryId();
 
     String getDescription();
 

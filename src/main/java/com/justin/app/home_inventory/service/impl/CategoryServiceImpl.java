@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import com.justin.app.home_inventory.data.model.inventory.ItemCategory;
 import com.justin.app.home_inventory.data.model.inventory.ItemCategoryRepository;
 import com.justin.app.home_inventory.domain.Category;
+import com.justin.app.home_inventory.domain.PersistedItem;
 import com.justin.app.home_inventory.service.CategoryService;
 import com.justin.app.home_inventory.service.errors.ResourceNotFoundException;
 import jakarta.annotation.PostConstruct;
